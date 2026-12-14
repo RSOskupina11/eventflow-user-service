@@ -30,3 +30,11 @@ management:
       show-details: never
       probes:
         enabled: true
+
+app:
+  jwt:
+    private-key-path: ${JWT_PRIVATE_KEY_PATH}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH}
+    issuer: ${JWT_ISSUER:https://auth.eventflow.example}
+    audience: ${JWT_AUDIENCE:eventflow-api}
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:900}

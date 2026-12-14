@@ -36,3 +36,7 @@ build/
 /target/
 /.idea/
 .env
+*.pem
+*.key
+*.p12
+*.jks
