@@ -47,4 +47,11 @@ public class GlobalExceptionHandler {
     problem.setTitle("Authentication failed");
     return problem;
   }
+
+  @ExceptionHandler(UserNotFoundException.class)
+  public ProblemDetail handleUserNotFound(UserNotFoundException exception) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    problem.setTitle("User not found");
+    return problem;
+  }
 }

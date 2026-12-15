@@ -16,6 +16,7 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 @Configuration
 public class JwtConfig {
@@ -66,14 +67,34 @@ public class JwtConfig {
         expiration -> expiration != null
       );
 
+    JwtClaimValidator<String> subjectValidator =
+      new JwtClaimValidator<>(
+        JwtClaimNames.SUB,
+        JwtConfig::isValidUuid
+      );
+
     decoder.setJwtValidator(
       new DelegatingOAuth2TokenValidator<>(
         JwtValidators.createDefaultWithIssuer(issuer),
         audienceValidator,
-        expirationValidator
+        expirationValidator,
+        subjectValidator
       )
     );
 
     return decoder;
+  }
+
+  private static boolean isValidUuid(String subject) {
+    if (subject == null) {
+      return false;
+    }
+
+    try {
+      UUID uuid = UUID.fromString(subject);
+      return uuid.toString().equalsIgnoreCase(subject);
+    } catch (IllegalArgumentException exception) {
+      return false;
+    }
   }
 }
