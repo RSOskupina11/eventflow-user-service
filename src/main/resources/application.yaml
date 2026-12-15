@@ -38,3 +38,19 @@ app:
     issuer: ${JWT_ISSUER:https://auth.eventflow.example}
     audience: ${JWT_AUDIENCE:eventflow-api}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:900}
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:true}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:true}
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    persist-authorization: false
+  paths-to-match:
+    - /api/**
+    - /.well-known/jwks.json
+  show-actuator: false
+  override-with-generic-response: false

@@ -65,6 +65,15 @@ public class SecurityConfig {
           "/api/users/me"
         ).hasAuthority("SCOPE_profile:write")
 
+        .requestMatchers(
+          HttpMethod.GET,
+          "/v3/api-docs",
+          "/v3/api-docs/**",
+          "/v3/api-docs.yaml",
+          "/swagger-ui.html",
+          "/swagger-ui/**"
+        ).permitAll()
+
         .anyRequest().denyAll()
       )
 
