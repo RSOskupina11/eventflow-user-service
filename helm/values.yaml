@@ -1,0 +1,66 @@
+replicaCount: 1
+
+image:
+  repository: eventflow.azurecr.io/user-service
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8081
+
+config:
+  JWT_PRIVATE_KEY_PATH: "/run/keys/private.pem"
+  JWT_PUBLIC_KEY_PATH: "/run/keys/public.pem"
+  JWT_AUDIENCE: "eventflow-api"
+  JWT_EXPIRATION_SECONDS: "900"
+
+  API_DOCS_ENABLED: "false"
+
+  SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE: "5"
+  SPRING_DATASOURCE_HIKARI_MINIMUMIDLE: "1"
+
+  ETCD_ENABLED: "false"
+  ETCD_ENDPOINT: "http://etcd:2379"
+  ETCD_REQUEST_TIMEOUT_MS: "3000"
+
+existingSecrets:
+  database:
+    name: user-service-db
+    passwordKey: DB_PASSWORD
+  jwt:
+    name: user-service-jwt
+
+javaToolOptions: "-XX:MaxRAMPercentage=50.0"
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+startupProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 30
+
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: http
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 3

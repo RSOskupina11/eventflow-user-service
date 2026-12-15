@@ -1,0 +1,12 @@
+replicaCount: 1
+
+config:
+  DB_URL: "jdbc:postgresql://eventflow-db.postgres.database.azure.com:5432/user_db?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory"
+
+  DB_USERNAME: "user_app"
+
+  JWT_ISSUER: "https://auth.eventflow.example"
+
+  API_DOCS_ENABLED: "true"
+
+  ETCD_CONFIG_PREFIX: "/eventflow/dev/user-service/"
