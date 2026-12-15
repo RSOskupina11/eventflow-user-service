@@ -7,6 +7,10 @@ spring:
     username: ${DB_USERNAME:eventflow}
     password: ${DB_PASSWORD}
 
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 1000
+
   jpa:
     hibernate:
       ddl-auto: validate
@@ -28,8 +32,16 @@ management:
   endpoint:
     health:
       show-details: never
+
       probes:
         enabled: true
+
+      group:
+        liveness:
+          include: livenessState
+
+        readiness:
+          include: readinessState,db
 
 app:
   jwt:

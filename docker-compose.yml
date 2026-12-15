@@ -72,6 +72,19 @@ services:
           create_host_path: false
           propagation: rprivate
 
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:8081/actuator/health/readiness
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
     depends_on:
       user-db:
         condition: service_healthy

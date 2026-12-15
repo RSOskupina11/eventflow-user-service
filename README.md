@@ -83,3 +83,88 @@ A healthy endpoint returns HTTP 200:
 ```
 
 An unhealthy endpoint may return HTTP 503.
+
+## Health Checks
+
+User Service uses Spring Boot Actuator for application
+health monitoring.
+
+| Endpoint | Purpose |
+|----------|---------|
+| /actuator/health | Overall application health |
+| /actuator/health/liveness | Application liveness |
+| /actuator/health/readiness | Application and database readiness |
+
+Liveness does not depend on external services.
+
+Readiness includes PostgreSQL connectivity because
+the database is essential for core User Service operations.
+
+Health endpoints do not require JWT authentication.
+Detailed health information is not publicly exposed.
+
+### Database failure demonstration
+
+1. Start User Service and PostgreSQL using Docker Compose.
+2. Verify that liveness and readiness return HTTP 200.
+3. Stop PostgreSQL using `docker compose stop user-db`.
+4. Verify that liveness remains UP.
+5. Verify that readiness returns HTTP 503.
+6. Restore PostgreSQL using `docker compose start user-db`.
+7. Verify that readiness returns UP without restarting
+   User Service.
+
+This separation prevents unnecessary application restarts
+during temporary database failures.
+
+Kubernetes will use startup, liveness and readiness probes
+to manage application initialization and availability.
+
+
+## Running with Docker
+
+User Service uses a multi-stage Docker build with Java 21.
+
+The runtime image contains the compiled application
+and Java runtime, without Maven or application source code.
+
+### Build the image
+
+docker build -t eventflow/user-service:dev .
+
+### Run PostgreSQL and User Service
+
+Ensure that .env contains the required database credentials,
+RSA key paths and local UID/GID configuration.
+
+docker compose --profile app up -d --build
+
+### View application logs
+
+docker compose logs -f user-service
+
+### Access the application
+
+- REST API: http://localhost:8081
+- Swagger UI: http://localhost:8081/swagger-ui.html
+- Health: http://localhost:8081/actuator/health
+
+### Local Java development
+
+docker compose stop user-service
+docker compose up -d
+
+Load the environment variables and start Spring Boot
+using the Maven wrapper.
+
+### Security
+
+The application runs as a non-root user.
+
+Database credentials are supplied through environment
+variables. RSA keys are mounted as read-only files.
+
+Secrets are not embedded into the container image.
+
+The local Docker Compose configuration is intended
+for development rather than production deployment.
