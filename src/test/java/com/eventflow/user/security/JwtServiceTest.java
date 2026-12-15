@@ -1,7 +1,6 @@
 package com.eventflow.user.security;
 
 import com.eventflow.user.config.JwtConfig;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;

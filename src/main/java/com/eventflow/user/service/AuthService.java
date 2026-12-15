@@ -1,11 +1,15 @@
 package com.eventflow.user.service;
 
+import com.eventflow.user.dto.LoginRequest;
+import com.eventflow.user.dto.LoginResponse;
 import com.eventflow.user.dto.RegisterRequest;
 import com.eventflow.user.dto.UserResponse;
 import com.eventflow.user.entity.User;
 import com.eventflow.user.exception.EmailAlreadyExistsException;
+import com.eventflow.user.exception.InvalidCredentialsException;
 import com.eventflow.user.exception.InvalidPasswordException;
 import com.eventflow.user.repository.UserRepository;
+import com.eventflow.user.security.JwtService;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,13 +22,20 @@ import java.util.Locale;
 @Service
 public class AuthService {
 
+  private static final String DUMMY_PASSWORD_HASH = "$2a$10$N9qo8uLOickgx2ZMRZoMyectJAKJcqJCqMEMRhGoa47.7A0pEm8KK";
+
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
+  private final JwtService jwtService;
 
-  public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+  public AuthService(
+    UserRepository userRepository,
+    PasswordEncoder passwordEncoder,
+    JwtService jwtService) {
 
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
+    this.jwtService = jwtService;
   }
 
   @Transactional
@@ -57,5 +68,44 @@ public class AuthService {
 
       throw exception;
     }
+  }
+
+  @Transactional(readOnly = true)
+  public LoginResponse login(LoginRequest request) {
+
+    String email = request.email()
+      .strip()
+      .toLowerCase(Locale.ROOT);
+
+    if (request.password()
+      .getBytes(StandardCharsets.UTF_8).length > 72) {
+
+      throw new InvalidCredentialsException();
+    }
+
+    User user = userRepository.findByEmail(email)
+      .orElse(null);
+
+    String passwordHash = user != null
+      ? user.getPasswordHash()
+      : DUMMY_PASSWORD_HASH;
+
+    boolean passwordMatches = passwordEncoder.matches(
+      request.password(),
+      passwordHash
+    );
+
+    if (user == null || !passwordMatches) {
+      throw new InvalidCredentialsException();
+    }
+
+    String accessToken =
+      jwtService.generateToken(user.getId());
+
+    return new LoginResponse(
+      accessToken,
+      "Bearer",
+      jwtService.getExpirationSeconds()
+    );
   }
 }
