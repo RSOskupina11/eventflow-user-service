@@ -56,9 +56,9 @@ using Helm.
 ### Development deployment
 
 ```bash
-helm upgrade --install user-service ./helm/user-service \
+helm upgrade --install user-service ./helm \
   --namespace eventflow \
-  -f ./helm/user-service/values-dev.yaml \
+  -f ./helm/values-dev.yaml \
   --wait \
   --timeout 5m
 ```

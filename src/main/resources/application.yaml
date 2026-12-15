@@ -20,6 +20,23 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  cloud:
+    kubernetes:
+      enabled: ${KUBERNETES_CONFIG_ENABLED:false}
+
+      config:
+        enabled: ${KUBERNETES_CONFIG_ENABLED:false}
+        name: ${KUBERNETES_CONFIG_NAME:user-service-dynamic}
+        read-type: SINGLE
+        include-profile-specific-sources: false
+        fail-fast: true
+
+      secrets:
+        enabled: false
+
+      discovery:
+        enabled: false
+
 server:
   port: ${SERVER_PORT:8081}
 
@@ -27,7 +44,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: ${ACTUATOR_ENDPOINTS:health,info}
 
   endpoint:
     health:
@@ -51,11 +68,8 @@ app:
     audience: ${JWT_AUDIENCE:eventflow-api}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:900}
 
-  etcd:
-    enabled: ${ETCD_ENABLED:false}
-    endpoint: ${ETCD_ENDPOINT:http://localhost:2379}
-    prefix: ${ETCD_CONFIG_PREFIX:/eventflow/dev/user-service/}
-    request-timeout-ms: ${ETCD_REQUEST_TIMEOUT_MS:3000}
+  registration:
+    enabled: ${REGISTRATION_ENABLED:true}
 
 springdoc:
   api-docs:

@@ -73,6 +73,16 @@ public class AuthController {
           implementation = ProblemDetail.class
         )
       )
+    ),
+    @ApiResponse(
+      responseCode = "503",
+      description = "User registration is temporarily disabled",
+      content = @Content(
+        mediaType = "application/problem+json",
+        schema = @Schema(
+          implementation = ProblemDetail.class
+        )
+      )
     )
   })
   @PostMapping("/register")

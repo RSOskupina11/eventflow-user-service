@@ -18,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import com.eventflow.user.config.UserSettings;
+import com.eventflow.user.exception.RegistrationDisabledException;
 
 @Service
 public class AuthService {
@@ -27,19 +29,25 @@ public class AuthService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtService jwtService;
+  private final UserSettings userSettings;
 
   public AuthService(
     UserRepository userRepository,
     PasswordEncoder passwordEncoder,
-    JwtService jwtService) {
-
+    JwtService jwtService,
+    UserSettings userSettings
+  ) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.jwtService = jwtService;
+    this.userSettings = userSettings;
   }
 
   @Transactional
   public UserResponse register(RegisterRequest request) {
+    if (!userSettings.isRegistrationEnabled()) {
+      throw new RegistrationDisabledException();
+    }
 
     String email = request.email().strip().toLowerCase(Locale.ROOT);
 

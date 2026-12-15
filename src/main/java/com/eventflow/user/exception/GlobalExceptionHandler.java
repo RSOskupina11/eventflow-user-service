@@ -61,4 +61,11 @@ public class GlobalExceptionHandler {
     problem.setTitle("Invalid profile update");
     return problem;
   }
+
+  @ExceptionHandler(RegistrationDisabledException.class)
+  public ProblemDetail handleRegistrationDisabled(RegistrationDisabledException exception) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+    problem.setTitle("Registration unavailable");
+    return problem;
+  }
 }

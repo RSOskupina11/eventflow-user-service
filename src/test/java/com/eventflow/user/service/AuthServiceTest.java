@@ -18,6 +18,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import com.eventflow.user.config.UserSettings;
+import com.eventflow.user.exception.RegistrationDisabledException;
+import org.mockito.Spy;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
@@ -30,6 +33,9 @@ class AuthServiceTest {
 
   @Mock
   private JwtService jwtService;
+
+  @Spy
+  private UserSettings userSettings = new UserSettings(true);
 
   @InjectMocks
   private AuthService authService;
@@ -143,5 +149,31 @@ class AuthServiceTest {
 
     verify(userRepository, never())
       .saveAndFlush(any(User.class));
+  }
+
+  @Test
+  void shouldRejectRegistrationWhenDisabled() {
+
+    doReturn(false)
+      .when(userSettings)
+      .isRegistrationEnabled();
+
+    RegisterRequest request = new RegisterRequest(
+      "test@example.com",
+      "ExamplePassword123!",
+      "Test",
+      "User"
+    );
+
+    assertThrows(
+      RegistrationDisabledException.class,
+      () -> authService.register(request)
+    );
+
+    verifyNoInteractions(
+      userRepository,
+      passwordEncoder,
+      jwtService
+    );
   }
 }
