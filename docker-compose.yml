@@ -1,5 +1,4 @@
 services:
-
   user-db:
     image: postgres:17
     container_name: eventflow-user-db
@@ -17,82 +16,10 @@ services:
       - user-db-data:/var/lib/postgresql/data
 
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U eventflow -d user_db"]
+      test: [ "CMD-SHELL", "pg_isready -U eventflow -d user_db" ]
       interval: 5s
       timeout: 5s
       retries: 10
-
-  user-service:
-    profiles:
-      - app
-
-    build:
-      context: .
-      dockerfile: Dockerfile
-
-    image: eventflow/user-service:dev
-
-    restart: unless-stopped
-
-    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
-
-    ports:
-      - "127.0.0.1:8081:8081"
-
-    environment:
-      DB_URL: jdbc:postgresql://user-db:5432/user_db
-      DB_USERNAME: eventflow
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
-
-      SERVER_PORT: 8081
-
-      JWT_PRIVATE_KEY_PATH: /run/keys/private.pem
-      JWT_PUBLIC_KEY_PATH: /run/keys/public.pem
-
-      JWT_ISSUER: ${JWT_ISSUER:-https://auth.eventflow.example}
-      JWT_AUDIENCE: ${JWT_AUDIENCE:-eventflow-api}
-      JWT_EXPIRATION_SECONDS: ${JWT_EXPIRATION_SECONDS:-900}
-
-      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
-
-      ETCD_ENABLED: ${ETCD_ENABLED:-true}
-      ETCD_ENDPOINT: http://etcd:2379
-      ETCD_CONFIG_PREFIX: ${ETCD_CONFIG_PREFIX:-/eventflow/dev/user-service/}
-      ETCD_REQUEST_TIMEOUT_MS: ${ETCD_REQUEST_TIMEOUT_MS:-3000}
-
-    volumes:
-      - type: bind
-        source: ${JWT_PRIVATE_KEY_PATH}
-        target: /run/keys/private.pem
-        read_only: true
-        bind:
-          create_host_path: false
-          propagation: rprivate
-
-      - type: bind
-        source: ${JWT_PUBLIC_KEY_PATH}
-        target: /run/keys/public.pem
-        read_only: true
-        bind:
-          create_host_path: false
-          propagation: rprivate
-
-    healthcheck:
-      test:
-        - CMD
-        - wget
-        - -q
-        - -O
-        - /dev/null
-        - http://127.0.0.1:8081/actuator/health/readiness
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 90s
-
-    depends_on:
-      user-db:
-        condition: service_healthy
 
 volumes:
   user-db-data:
