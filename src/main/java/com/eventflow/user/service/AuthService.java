@@ -1,5 +1,6 @@
 package com.eventflow.user.service;
 
+import com.eventflow.user.config.UserSettings;
 import com.eventflow.user.dto.LoginRequest;
 import com.eventflow.user.dto.LoginResponse;
 import com.eventflow.user.dto.RegisterRequest;
@@ -8,6 +9,7 @@ import com.eventflow.user.entity.User;
 import com.eventflow.user.exception.EmailAlreadyExistsException;
 import com.eventflow.user.exception.InvalidCredentialsException;
 import com.eventflow.user.exception.InvalidPasswordException;
+import com.eventflow.user.exception.RegistrationDisabledException;
 import com.eventflow.user.repository.UserRepository;
 import com.eventflow.user.security.JwtService;
 import org.hibernate.exception.ConstraintViolationException;
@@ -18,8 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
-import com.eventflow.user.config.UserSettings;
-import com.eventflow.user.exception.RegistrationDisabledException;
 
 @Service
 public class AuthService {

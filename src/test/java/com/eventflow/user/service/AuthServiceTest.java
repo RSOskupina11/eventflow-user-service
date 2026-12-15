@@ -1,10 +1,12 @@
 package com.eventflow.user.service;
 
+import com.eventflow.user.config.UserSettings;
 import com.eventflow.user.dto.RegisterRequest;
 import com.eventflow.user.dto.UserResponse;
 import com.eventflow.user.entity.User;
 import com.eventflow.user.exception.EmailAlreadyExistsException;
 import com.eventflow.user.exception.InvalidPasswordException;
+import com.eventflow.user.exception.RegistrationDisabledException;
 import com.eventflow.user.repository.UserRepository;
 import com.eventflow.user.security.JwtService;
 import org.junit.jupiter.api.Test;
@@ -12,15 +14,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
-import com.eventflow.user.config.UserSettings;
-import com.eventflow.user.exception.RegistrationDisabledException;
-import org.mockito.Spy;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {

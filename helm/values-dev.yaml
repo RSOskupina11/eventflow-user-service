@@ -8,5 +8,3 @@ config:
   JWT_ISSUER: "https://auth.eventflow.example"
 
   API_DOCS_ENABLED: "true"
-
-  ETCD_CONFIG_PREFIX: "/eventflow/dev/user-service/"

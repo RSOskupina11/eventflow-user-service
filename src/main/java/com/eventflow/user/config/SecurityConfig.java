@@ -74,6 +74,17 @@ public class SecurityConfig {
           "/swagger-ui/**"
         ).permitAll()
 
+        .requestMatchers(
+          HttpMethod.GET,
+          "/livez",
+          "/readyz"
+        ).permitAll()
+
+        .requestMatchers(
+          HttpMethod.POST,
+          "/actuator/refresh"
+        ).permitAll()
+
         .anyRequest().denyAll()
       )
 

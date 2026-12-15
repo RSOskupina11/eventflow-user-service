@@ -22,7 +22,8 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
 
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: {{ include "user-service.fullname" . }}
+      automountServiceAccountToken: true
 
       securityContext:
         runAsNonRoot: true
@@ -41,6 +42,10 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
+              protocol: TCP
+
+            - name: management
+              containerPort: 8082
               protocol: TCP
 
           envFrom:

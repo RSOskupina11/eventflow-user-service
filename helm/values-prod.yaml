@@ -9,7 +9,6 @@ config:
 
   API_DOCS_ENABLED: "false"
 
-  ETCD_CONFIG_PREFIX: "/eventflow/prod/user-service/"
 
 resources:
   requests:

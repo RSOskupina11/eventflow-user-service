@@ -44,7 +44,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: ${ACTUATOR_ENDPOINTS:health,info}
+        include: health,info
 
   endpoint:
     health:
@@ -52,6 +52,7 @@ management:
 
       probes:
         enabled: true
+        add-additional-paths: true
 
       group:
         liveness:
