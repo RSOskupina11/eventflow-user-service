@@ -60,6 +60,10 @@ public class SecurityConfig {
           HttpMethod.GET,
           "/api/users/me"
         ).hasAuthority("SCOPE_profile:read")
+        .requestMatchers(
+          HttpMethod.PATCH,
+          "/api/users/me"
+        ).hasAuthority("SCOPE_profile:write")
 
         .anyRequest().denyAll()
       )

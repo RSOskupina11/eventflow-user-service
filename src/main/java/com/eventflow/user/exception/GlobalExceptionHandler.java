@@ -54,4 +54,11 @@ public class GlobalExceptionHandler {
     problem.setTitle("User not found");
     return problem;
   }
+
+  @ExceptionHandler(InvalidProfileUpdateException.class)
+  public ProblemDetail handleInvalidProfileUpdate(InvalidProfileUpdateException exception) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    problem.setTitle("Invalid profile update");
+    return problem;
+  }
 }

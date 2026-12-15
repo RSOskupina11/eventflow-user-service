@@ -4,9 +4,11 @@ import jakarta.persistence.*;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "users")
+@DynamicUpdate
 public class User {
 
   @Id
@@ -80,5 +82,14 @@ public class User {
 
   public Instant getUpdatedAt() {
     return updatedAt;
+  }
+
+  public void updateProfile(String firstName, String lastName) {
+    if (firstName != null) {
+      this.firstName = firstName.strip();
+    }
+    if (lastName != null) {
+      this.lastName = lastName.strip();
+    }
   }
 }
