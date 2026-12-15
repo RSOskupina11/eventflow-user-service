@@ -28,6 +28,47 @@ import java.util.UUID;
 @Configuration
 public class JwtConfig {
 
+  public static OAuth2TokenValidator<Jwt> tokenValidator(String issuer, String audience) {
+    JwtClaimValidator<List<String>> audienceValidator =
+      new JwtClaimValidator<>(
+        JwtClaimNames.AUD,
+        audiences -> audiences != null
+          && audiences.contains(audience)
+      );
+
+    JwtClaimValidator<Instant> expirationValidator =
+      new JwtClaimValidator<>(
+        JwtClaimNames.EXP,
+        expiration -> expiration != null
+      );
+
+    JwtClaimValidator<String> subjectValidator =
+      new JwtClaimValidator<>(
+        JwtClaimNames.SUB,
+        JwtConfig::isValidUuid
+      );
+
+    return new DelegatingOAuth2TokenValidator<>(
+      JwtValidators.createDefaultWithIssuer(issuer),
+      audienceValidator,
+      expirationValidator,
+      subjectValidator
+    );
+  }
+
+  private static boolean isValidUuid(String subject) {
+    if (subject == null) {
+      return false;
+    }
+
+    try {
+      UUID uuid = UUID.fromString(subject);
+      return uuid.toString().equalsIgnoreCase(subject);
+    } catch (IllegalArgumentException exception) {
+      return false;
+    }
+  }
+
   @Bean
   public RSAPrivateKey rsaPrivateKey(@Value("${app.jwt.private-key-path}") String path) throws IOException {
     try (InputStream inputStream = Files.newInputStream(Path.of(path))) {
@@ -85,46 +126,5 @@ public class JwtConfig {
     );
 
     return decoder;
-  }
-
-  public static OAuth2TokenValidator<Jwt> tokenValidator(String issuer, String audience) {
-    JwtClaimValidator<List<String>> audienceValidator =
-      new JwtClaimValidator<>(
-        JwtClaimNames.AUD,
-        audiences -> audiences != null
-          && audiences.contains(audience)
-      );
-
-    JwtClaimValidator<Instant> expirationValidator =
-      new JwtClaimValidator<>(
-        JwtClaimNames.EXP,
-        expiration -> expiration != null
-      );
-
-    JwtClaimValidator<String> subjectValidator =
-      new JwtClaimValidator<>(
-        JwtClaimNames.SUB,
-        JwtConfig::isValidUuid
-      );
-
-    return new DelegatingOAuth2TokenValidator<>(
-      JwtValidators.createDefaultWithIssuer(issuer),
-      audienceValidator,
-      expirationValidator,
-      subjectValidator
-    );
-  }
-
-  private static boolean isValidUuid(String subject) {
-    if (subject == null) {
-      return false;
-    }
-
-    try {
-      UUID uuid = UUID.fromString(subject);
-      return uuid.toString().equalsIgnoreCase(subject);
-    } catch (IllegalArgumentException exception) {
-      return false;
-    }
   }
 }

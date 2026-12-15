@@ -1,9 +1,12 @@
 package com.eventflow.user.controller;
 
+import com.eventflow.user.config.JwtConfig;
 import com.eventflow.user.entity.User;
 import com.eventflow.user.repository.UserRepository;
 import com.eventflow.user.security.JwtService;
 import com.jayway.jsonpath.JsonPath;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.RSAKey;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,34 +19,21 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
-import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
-import com.eventflow.user.config.JwtConfig;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
-
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.Map;
-import java.util.Set;
+import java.time.Instant;
+import java.util.*;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.client.match
   .MockRestRequestMatchers.requestTo;
-
 import static org.springframework.test.web.client.response
   .MockRestResponseCreators.withSuccess;
-
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
 @SpringBootTest
@@ -510,5 +500,191 @@ class AuthenticationIntegrationTest {
           )
       )
       .andExpect(status().isForbidden());
+  }
+
+  private ResultActions patchProfile(
+    String token,
+    String json
+  ) throws Exception {
+
+    return mockMvc.perform(
+      patch("/api/users/me")
+        .header(
+          HttpHeaders.AUTHORIZATION,
+          "Bearer " + token
+        )
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json)
+    );
+  }
+
+  @Test
+  void shouldUpdateUserProfile() throws Exception {
+
+    String token = jwtService.generateToken(
+      testUser.getId()
+    );
+
+    patchProfile(token, """
+      {
+          "firstName": "Updated",
+          "lastName": "Name"
+      }
+      """)
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.id")
+        .value(testUser.getId().toString()))
+      .andExpect(jsonPath("$.firstName")
+        .value("Updated"))
+      .andExpect(jsonPath("$.lastName")
+        .value("Name"))
+      .andExpect(jsonPath("$.email")
+        .value(testEmail))
+      .andExpect(jsonPath("$.passwordHash")
+        .doesNotExist());
+
+    User updatedUser = userRepository
+      .findById(testUser.getId())
+      .orElseThrow();
+
+    assertEquals("Updated", updatedUser.getFirstName());
+    assertEquals("Name", updatedUser.getLastName());
+    assertEquals(testEmail, updatedUser.getEmail());
+
+    assertEquals(
+      testUser.getPasswordHash(),
+      updatedUser.getPasswordHash()
+    );
+  }
+
+  @Test
+  void shouldPartiallyUpdateUserProfile() throws Exception {
+
+    String token = jwtService.generateToken(
+      testUser.getId()
+    );
+
+    patchProfile(token, """
+      {
+          "firstName": "  Updated  "
+      }
+      """)
+      .andExpect(status().isOk())
+      .andExpect(jsonPath("$.firstName")
+        .value("Updated"))
+      .andExpect(jsonPath("$.lastName")
+        .value(testUser.getLastName()));
+
+    User updatedUser = userRepository
+      .findById(testUser.getId())
+      .orElseThrow();
+
+    assertEquals("Updated", updatedUser.getFirstName());
+
+    assertEquals(
+      testUser.getLastName(),
+      updatedUser.getLastName()
+    );
+  }
+
+  @Test
+  void shouldRejectBlankProfileName() throws Exception {
+
+    String token = jwtService.generateToken(
+      testUser.getId()
+    );
+
+    patchProfile(token, """
+      {
+          "firstName": "   "
+      }
+      """)
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.errors.firstName")
+        .exists());
+
+    User unchangedUser = userRepository
+      .findById(testUser.getId())
+      .orElseThrow();
+
+    assertEquals(
+      testUser.getFirstName(),
+      unchangedUser.getFirstName()
+    );
+  }
+
+  @Test
+  void shouldRejectTooLongProfileName() throws Exception {
+
+    String token = jwtService.generateToken(
+      testUser.getId()
+    );
+
+    String json = """
+      {
+          "firstName": "%s"
+      }
+      """.formatted("A".repeat(101));
+
+    patchProfile(token, json)
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.errors.firstName")
+        .exists());
+  }
+
+  @Test
+  void shouldRejectEmptyProfileUpdate() throws Exception {
+
+    String token = jwtService.generateToken(
+      testUser.getId()
+    );
+
+    patchProfile(token, "{}")
+      .andExpect(status().isBadRequest())
+      .andExpect(jsonPath("$.title")
+        .value("Invalid profile update"))
+      .andExpect(jsonPath("$.detail")
+        .value(
+          "At least one profile field must be provided"
+        ));
+  }
+
+  @Test
+  void shouldRejectUnauthenticatedProfileUpdate()
+    throws Exception {
+
+    mockMvc.perform(
+        patch("/api/users/me")
+          .contentType(MediaType.APPLICATION_JSON)
+          .content("""
+            {
+                "firstName": "Unauthorized"
+            }
+            """)
+      )
+      .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void shouldRejectProfileUpdateWithoutWriteScope()
+    throws Exception {
+
+    String token = createTokenWithScope("profile:read");
+
+    patchProfile(token, """
+      {
+          "firstName": "Unauthorized"
+      }
+      """)
+      .andExpect(status().isForbidden());
+
+    User unchangedUser = userRepository
+      .findById(testUser.getId())
+      .orElseThrow();
+
+    assertEquals(
+      testUser.getFirstName(),
+      unchangedUser.getFirstName()
+    );
   }
 }

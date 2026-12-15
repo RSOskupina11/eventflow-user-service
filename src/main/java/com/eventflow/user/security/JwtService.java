@@ -15,11 +15,6 @@ import java.util.UUID;
 @Service
 public class JwtService {
 
-  private final JwtEncoder jwtEncoder;
-  private final String issuer;
-  private final String audience;
-  private final long expirationSeconds;
-
   private static final String DEFAULT_SCOPE = String.join(
     " ",
     "profile:read",
@@ -29,6 +24,10 @@ public class JwtService {
     "guests:read",
     "guests:write"
   );
+  private final JwtEncoder jwtEncoder;
+  private final String issuer;
+  private final String audience;
+  private final long expirationSeconds;
 
   public JwtService(
     JwtEncoder jwtEncoder,

@@ -1,21 +1,14 @@
 package com.eventflow.user.controller;
 
+import com.eventflow.user.dto.UpdateProfileRequest;
 import com.eventflow.user.dto.UserResponse;
 import com.eventflow.user.service.UserService;
-
+import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
-import com.eventflow.user.dto.UpdateProfileRequest;
-
-import jakarta.validation.Valid;
-
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequestMapping("/api/users")

@@ -1,10 +1,10 @@
 package com.eventflow.user.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.UUID;
-import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "users")

@@ -1,16 +1,15 @@
 package com.eventflow.user.service;
 
+import com.eventflow.user.dto.UpdateProfileRequest;
 import com.eventflow.user.dto.UserResponse;
 import com.eventflow.user.entity.User;
+import com.eventflow.user.exception.InvalidProfileUpdateException;
 import com.eventflow.user.exception.UserNotFoundException;
 import com.eventflow.user.repository.UserRepository;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
-import com.eventflow.user.dto.UpdateProfileRequest;
-import com.eventflow.user.exception.InvalidProfileUpdateException;
 
 @Service
 public class UserService {
