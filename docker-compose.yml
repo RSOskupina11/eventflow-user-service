@@ -55,6 +55,11 @@ services:
 
       API_DOCS_ENABLED: ${API_DOCS_ENABLED:-true}
 
+      ETCD_ENABLED: ${ETCD_ENABLED:-true}
+      ETCD_ENDPOINT: http://etcd:2379
+      ETCD_CONFIG_PREFIX: ${ETCD_CONFIG_PREFIX:-/eventflow/dev/user-service/}
+      ETCD_REQUEST_TIMEOUT_MS: ${ETCD_REQUEST_TIMEOUT_MS:-3000}
+
     volumes:
       - type: bind
         source: ${JWT_PRIVATE_KEY_PATH}

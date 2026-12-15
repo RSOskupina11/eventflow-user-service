@@ -51,6 +51,12 @@ app:
     audience: ${JWT_AUDIENCE:eventflow-api}
     expiration-seconds: ${JWT_EXPIRATION_SECONDS:900}
 
+  etcd:
+    enabled: ${ETCD_ENABLED:false}
+    endpoint: ${ETCD_ENDPOINT:http://localhost:2379}
+    prefix: ${ETCD_CONFIG_PREFIX:/eventflow/dev/user-service/}
+    request-timeout-ms: ${ETCD_REQUEST_TIMEOUT_MS:3000}
+
 springdoc:
   api-docs:
     enabled: ${API_DOCS_ENABLED:true}
