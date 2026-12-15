@@ -1,10 +1,17 @@
 package com.eventflow.user.config;
 
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyUse;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.converter.RsaKeyConverters;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
 
@@ -36,14 +43,33 @@ public class JwtConfig {
   }
 
   @Bean
+  public RSAKey publicJwk(RSAPublicKey publicKey) {
+    try {
+      return new RSAKey.Builder(publicKey)
+        .keyUse(KeyUse.SIGNATURE)
+        .algorithm(JWSAlgorithm.RS256)
+        .keyIDFromThumbprint()
+        .build();
+    } catch (JOSEException exception) {
+      throw new IllegalStateException("Failed to create public JWK", exception);
+    }
+  }
+
+  @Bean
   public JwtEncoder jwtEncoder(RSAPublicKey publicKey, RSAPrivateKey privateKey) {
     if (!publicKey.getModulus().equals(privateKey.getModulus())) {
       throw new IllegalStateException("RSA public and private keys do not match");
     }
-    return NimbusJwtEncoder
-      .withKeyPair(publicKey, privateKey)
-      .algorithm(SignatureAlgorithm.RS256)
+    RSAKey signingKey = new RSAKey.Builder(
+      publicJwk(publicKey))
+      .privateKey(privateKey)
       .build();
+
+    JWKSet signingKeySet = new JWKSet(signingKey);
+
+    return new NimbusJwtEncoder(
+      new ImmutableJWKSet<>(signingKeySet)
+    );
   }
 
   @Bean
@@ -54,6 +80,14 @@ public class JwtConfig {
       .signatureAlgorithm(SignatureAlgorithm.RS256)
       .build();
 
+    decoder.setJwtValidator(
+      tokenValidator(issuer, audience)
+    );
+
+    return decoder;
+  }
+
+  public static OAuth2TokenValidator<Jwt> tokenValidator(String issuer, String audience) {
     JwtClaimValidator<List<String>> audienceValidator =
       new JwtClaimValidator<>(
         JwtClaimNames.AUD,
@@ -73,16 +107,12 @@ public class JwtConfig {
         JwtConfig::isValidUuid
       );
 
-    decoder.setJwtValidator(
-      new DelegatingOAuth2TokenValidator<>(
-        JwtValidators.createDefaultWithIssuer(issuer),
-        audienceValidator,
-        expirationValidator,
-        subjectValidator
-      )
+    return new DelegatingOAuth2TokenValidator<>(
+      JwtValidators.createDefaultWithIssuer(issuer),
+      audienceValidator,
+      expirationValidator,
+      subjectValidator
     );
-
-    return decoder;
   }
 
   private static boolean isValidUuid(String subject) {

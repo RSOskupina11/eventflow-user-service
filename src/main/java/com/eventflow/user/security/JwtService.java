@@ -20,6 +20,16 @@ public class JwtService {
   private final String audience;
   private final long expirationSeconds;
 
+  private static final String DEFAULT_SCOPE = String.join(
+    " ",
+    "profile:read",
+    "profile:write",
+    "events:read",
+    "events:write",
+    "guests:read",
+    "guests:write"
+  );
+
   public JwtService(
     JwtEncoder jwtEncoder,
     @Value("${app.jwt.issuer}") String issuer,
@@ -47,6 +57,7 @@ public class JwtService {
       .issuedAt(now)
       .expiresAt(now.plusSeconds(expirationSeconds))
       .id(UUID.randomUUID().toString())
+      .claim("scope", DEFAULT_SCOPE)
       .build();
 
     JwsHeader header = JwsHeader

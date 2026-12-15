@@ -1,7 +1,6 @@
 package com.eventflow.user.config;
 
 import jakarta.servlet.DispatcherType;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -51,6 +50,7 @@ public class SecurityConfig {
 
         .requestMatchers(
           HttpMethod.GET,
+          "/.well-known/jwks.json",
           "/actuator/health",
           "/actuator/health/liveness",
           "/actuator/health/readiness"
@@ -59,7 +59,7 @@ public class SecurityConfig {
         .requestMatchers(
           HttpMethod.GET,
           "/api/users/me"
-        ).authenticated()
+        ).hasAuthority("SCOPE_profile:read")
 
         .anyRequest().denyAll()
       )

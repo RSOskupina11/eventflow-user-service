@@ -84,6 +84,19 @@ class JwtServiceTest {
       "RS256",
       jwt.getHeaders().get("alg")
     );
+
+    assertNotNull(jwt.getHeaders().get("kid"));
+
+    assertFalse(
+      jwt.getHeaders().get("kid")
+        .toString().isBlank()
+    );
+
+    assertEquals(
+      "profile:read profile:write events:read events:write "
+        + "guests:read guests:write",
+      jwt.getClaimAsString("scope")
+    );
   }
 
   @Test
