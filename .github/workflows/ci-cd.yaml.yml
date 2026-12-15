@@ -120,3 +120,117 @@ jobs:
             --namespace eventflow-prod \
             -f ./helm/values-prod.yaml \
             > /tmp/user-service-prod.yaml
+
+  deploy-dev:
+    name: Build and deploy to dev
+    needs: test
+
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    environment: dev
+
+    permissions:
+      contents: read
+      id-token: write
+
+    concurrency:
+      group: user-service-dev
+      cancel-in-progress: false
+
+    env:
+      ACR_NAME: ${{ secrets.ACR_NAME }}
+      AKS_RESOURCE_GROUP: ${{ secrets.AKS_RESOURCE_GROUP }}
+      AKS_CLUSTER_NAME: ${{ secrets.AKS_CLUSTER_NAME }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Authenticate with Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Authenticate with ACR
+        run: az acr login --name "$ACR_NAME"
+
+      - name: Build and push Docker image
+        shell: bash
+        run: |
+          IMAGE="${ACR_NAME}.azurecr.io/user-service:${GITHUB_SHA}"
+
+          EXISTING_TAG=$(az acr repository show-tags \
+            --name "$ACR_NAME" \
+            --repository user-service \
+            --query "[?@=='${GITHUB_SHA}'] | [0]" \
+            --output tsv)
+
+          if [ "$EXISTING_TAG" = "$GITHUB_SHA" ]; then
+            echo "Image already exists. Reusing $IMAGE"
+          else
+            docker build \
+              --platform linux/amd64 \
+              --tag "$IMAGE" .
+
+            docker push "$IMAGE"
+          fi
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.35.8
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.18.4
+
+      - name: Configure AKS access
+        shell: bash
+        run: |
+          KUBE_CONFIG="$RUNNER_TEMP/kubeconfig"
+
+          az aks get-credentials \
+            --resource-group "$AKS_RESOURCE_GROUP" \
+            --name "$AKS_CLUSTER_NAME" \
+            --file "$KUBE_CONFIG" \
+            --overwrite-existing
+
+          chmod 600 "$KUBE_CONFIG"
+
+          echo "KUBECONFIG=$KUBE_CONFIG" >> "$GITHUB_ENV"
+
+      - name: Verify AKS access
+        run: kubectl get namespace eventflow
+
+      - name: Deploy User Service
+        shell: bash
+        run: |
+          helm upgrade --install user-service ./helm \
+            --namespace eventflow \
+            --values ./helm/values-dev.yaml \
+            --set-string image.repository="${ACR_NAME}.azurecr.io/user-service" \
+            --set-string image.tag="${GITHUB_SHA}" \
+            --atomic \
+            --wait \
+            --timeout 5m \
+            --history-max 10
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/user-service \
+            --namespace eventflow \
+            --timeout=120s
+
+          kubectl get pods \
+            --namespace eventflow \
+            -l app.kubernetes.io/name=user-service
+
+          helm list --namespace eventflow
