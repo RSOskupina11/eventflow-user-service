@@ -125,7 +125,7 @@ jobs:
     name: Build and deploy to dev
     needs: test
 
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -137,7 +137,7 @@ jobs:
       id-token: write
 
     concurrency:
-      group: user-service-dev
+      group: user-service-release
       cancel-in-progress: false
 
     env:
@@ -234,3 +234,142 @@ jobs:
             -l app.kubernetes.io/name=user-service
 
           helm list --namespace eventflow
+
+  deploy-prod:
+    name: Promote to production
+    needs: test
+
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    environment: prod
+
+    permissions:
+      contents: read
+      id-token: write
+
+    concurrency:
+      group: user-service-release
+      cancel-in-progress: false
+
+    env:
+      ACR_NAME: ${{ secrets.ACR_NAME }}
+      AKS_RESOURCE_GROUP: ${{ secrets.AKS_RESOURCE_GROUP }}
+      AKS_CLUSTER_NAME: ${{ secrets.AKS_CLUSTER_NAME }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Authenticate with Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: v1.35.8
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.18.4
+
+      - name: Configure AKS access
+        shell: bash
+        run: |
+          KUBE_CONFIG="$RUNNER_TEMP/kubeconfig"
+
+          az aks get-credentials \
+            --resource-group "$AKS_RESOURCE_GROUP" \
+            --name "$AKS_CLUSTER_NAME" \
+            --file "$KUBE_CONFIG" \
+            --overwrite-existing
+
+          chmod 600 "$KUBE_CONFIG"
+
+          echo "KUBECONFIG=$KUBE_CONFIG" >> "$GITHUB_ENV"
+
+      - name: Resolve release image
+        shell: bash
+        run: |
+          kubectl rollout status deployment/user-service \
+            --namespace eventflow \
+            --timeout=120s
+
+          DEV_IMAGE=$(kubectl get deployment user-service \
+            --namespace eventflow \
+            -o jsonpath='{.spec.template.spec.containers[0].image}')
+
+          PREFIX="${ACR_NAME}.azurecr.io/user-service:"
+
+          if [[ "$DEV_IMAGE" != "$PREFIX"* ]]; then
+            echo "Unexpected development image repository."
+            exit 1
+          fi
+
+          IMAGE_TAG="${DEV_IMAGE#"$PREFIX"}"
+
+          if [[ ! "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "Invalid image tag. Expected a full Git commit SHA."
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$IMAGE_TAG" HEAD; then
+            echo "Selected commit is not part of main history."
+            exit 1
+          fi
+
+          echo "Promoting dev release: $IMAGE_TAG"
+          echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+
+      - name: Verify image exists in ACR
+        run: |
+          az acr repository show \
+            --name "$ACR_NAME" \
+            --image "user-service:${IMAGE_TAG}" \
+            --output none
+
+      - name: Checkout matching Helm chart
+        run: git checkout --detach "$IMAGE_TAG"
+
+      - name: Validate production Helm chart
+        run: |
+          helm lint ./helm \
+            -f ./helm/values-prod.yaml
+
+      - name: Deploy User Service to production
+        shell: bash
+        run: |
+          helm upgrade --install user-service ./helm \
+            --namespace eventflow-prod \
+            --values ./helm/values-prod.yaml \
+            --set-string image.repository="${ACR_NAME}.azurecr.io/user-service" \
+            --set-string image.tag="${IMAGE_TAG}" \
+            --atomic \
+            --wait \
+            --timeout 5m \
+            --history-max 10
+
+      - name: Verify production deployment
+        run: |
+          kubectl rollout status deployment/user-service \
+            --namespace eventflow-prod \
+            --timeout=120s
+
+          kubectl get pods \
+            --namespace eventflow-prod \
+            -l app.kubernetes.io/name=user-service
+
+          helm list --namespace eventflow-prod
+
+          echo "### Production deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed commit: \`${IMAGE_TAG}\`" >> "$GITHUB_STEP_SUMMARY"
