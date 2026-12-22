@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class JwtServiceTest {
 
   private static final String ISSUER =
-    "https://auth.eventflow.example";
+    "https://auth.dev.eventflow.example";
 
   private static final String AUDIENCE =
     "eventflow-api";

@@ -44,7 +44,7 @@ jobs:
       DB_USERNAME: eventflow
       DB_PASSWORD: ci-test-password
 
-      JWT_ISSUER: https://auth.eventflow.example
+      JWT_ISSUER: https://auth.dev.eventflow.example
       JWT_AUDIENCE: eventflow-api
       JWT_EXPIRATION_SECONDS: "900"
 
