@@ -1,6 +1,9 @@
 package com.eventflow.user.security;
 
 import com.eventflow.user.config.JwtConfig;
+import com.eventflow.user.config.UserSettings;
+import com.eventflow.etcd.config.ConfigurationProvider;
+import org.springframework.mock.env.MockEnvironment;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
@@ -30,6 +33,15 @@ class JwtServiceTest {
   private static JwtEncoder encoder;
   private static JwtDecoder decoder;
 
+  private static UserSettings settings(String issuer, String audience) {
+    var environment = new MockEnvironment()
+      .withProperty("app.registration.enabled", "true")
+      .withProperty("app.jwt.issuer", issuer)
+      .withProperty("app.jwt.audience", audience)
+      .withProperty("app.jwt.expiration-seconds", Long.toString(EXPIRATION_SECONDS));
+    return new UserSettings(new ConfigurationProvider(environment, UserSettings.dynamicSchema()));
+  }
+
   @BeforeAll
   static void setUp() throws Exception {
 
@@ -50,18 +62,9 @@ class JwtServiceTest {
 
     encoder = config.jwtEncoder(publicKey, privateKey);
 
-    decoder = config.jwtDecoder(
-      publicKey,
-      ISSUER,
-      AUDIENCE
-    );
+    decoder = config.jwtDecoder(publicKey, settings(ISSUER, AUDIENCE));
 
-    jwtService = new JwtService(
-      encoder,
-      ISSUER,
-      AUDIENCE,
-      EXPIRATION_SECONDS
-    );
+    jwtService = new JwtService(encoder, settings(ISSUER, AUDIENCE));
   }
 
   @Test
@@ -117,12 +120,7 @@ class JwtServiceTest {
   @Test
   void shouldRejectWrongAudience() {
 
-    JwtService wrongAudienceService = new JwtService(
-      encoder,
-      ISSUER,
-      "another-api",
-      EXPIRATION_SECONDS
-    );
+    JwtService wrongAudienceService = new JwtService(encoder, settings(ISSUER, "another-api"));
 
     String token = wrongAudienceService.generateToken(
       UUID.randomUUID()
@@ -137,12 +135,7 @@ class JwtServiceTest {
   @Test
   void shouldRejectWrongIssuer() {
 
-    JwtService wrongIssuerService = new JwtService(
-      encoder,
-      "https://other.example",
-      AUDIENCE,
-      EXPIRATION_SECONDS
-    );
+    JwtService wrongIssuerService = new JwtService(encoder, settings("https://other.example", AUDIENCE));
 
     String token = wrongIssuerService.generateToken(
       UUID.randomUUID()
@@ -201,12 +194,7 @@ class JwtServiceTest {
           differentKeyPair.getPrivate()
       );
 
-    JwtService differentService = new JwtService(
-      differentEncoder,
-      ISSUER,
-      AUDIENCE,
-      EXPIRATION_SECONDS
-    );
+    JwtService differentService = new JwtService(differentEncoder, settings(ISSUER, AUDIENCE));
 
     String token = differentService.generateToken(
       UUID.randomUUID()

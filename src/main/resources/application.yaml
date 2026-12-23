@@ -20,22 +20,9 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
-  cloud:
-    kubernetes:
-      enabled: ${KUBERNETES_CONFIG_ENABLED:false}
-
-      config:
-        enabled: ${KUBERNETES_CONFIG_ENABLED:false}
-        name: ${KUBERNETES_CONFIG_NAME:user-service-dynamic}
-        read-type: SINGLE
-        include-profile-specific-sources: false
-        fail-fast: true
-
-      secrets:
-        enabled: false
-
-      discovery:
-        enabled: false
+eventflow:
+  etcd:
+    enabled: false
 
 server:
   port: ${SERVER_PORT:8081}

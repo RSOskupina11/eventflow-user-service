@@ -6,7 +6,6 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.converter.RsaKeyConverters;
@@ -70,15 +69,15 @@ public class JwtConfig {
   }
 
   @Bean
-  public RSAPrivateKey rsaPrivateKey(@Value("${app.jwt.private-key-path}") String path) throws IOException {
-    try (InputStream inputStream = Files.newInputStream(Path.of(path))) {
+  public RSAPrivateKey rsaPrivateKey(UserSettings settings) throws IOException {
+    try (InputStream inputStream = Files.newInputStream(Path.of(settings.getJwtPrivateKeyPath()))) {
       return RsaKeyConverters.pkcs8().convert(inputStream);
     }
   }
 
   @Bean
-  public RSAPublicKey rsaPublicKey(@Value("${app.jwt.public-key-path}") String path) throws IOException {
-    try (InputStream inputStream = Files.newInputStream(Path.of(path))) {
+  public RSAPublicKey rsaPublicKey(UserSettings settings) throws IOException {
+    try (InputStream inputStream = Files.newInputStream(Path.of(settings.getJwtPublicKeyPath()))) {
       return RsaKeyConverters.x509().convert(inputStream);
     }
   }
@@ -114,7 +113,7 @@ public class JwtConfig {
   }
 
   @Bean
-  public JwtDecoder jwtDecoder(RSAPublicKey publicKey, @Value("${app.jwt.issuer}") String issuer, @Value("${app.jwt.audience}") String audience) {
+  public JwtDecoder jwtDecoder(RSAPublicKey publicKey, UserSettings settings) {
 
     NimbusJwtDecoder decoder = NimbusJwtDecoder
       .withPublicKey(publicKey)
@@ -122,7 +121,7 @@ public class JwtConfig {
       .build();
 
     decoder.setJwtValidator(
-      tokenValidator(issuer, audience)
+      tokenValidator(settings.getJwtIssuer(), settings.getJwtAudience())
     );
 
     return decoder;

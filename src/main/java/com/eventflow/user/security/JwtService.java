@@ -1,6 +1,6 @@
 package com.eventflow.user.security;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.eventflow.user.config.UserSettings;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -29,20 +29,15 @@ public class JwtService {
   private final String audience;
   private final long expirationSeconds;
 
-  public JwtService(
-    JwtEncoder jwtEncoder,
-    @Value("${app.jwt.issuer}") String issuer,
-    @Value("${app.jwt.audience}") String audience,
-    @Value("${app.jwt.expiration-seconds}")
-    long expirationSeconds
-  ) {
+  public JwtService(JwtEncoder jwtEncoder, UserSettings settings) {
+    long expirationSeconds = settings.getJwtExpirationSeconds();
     if (expirationSeconds <= 0) {
       throw new IllegalArgumentException("JWT expiration must be positive");
     }
 
     this.jwtEncoder = jwtEncoder;
-    this.issuer = issuer;
-    this.audience = audience;
+    this.issuer = settings.getJwtIssuer();
+    this.audience = settings.getJwtAudience();
     this.expirationSeconds = expirationSeconds;
   }
 

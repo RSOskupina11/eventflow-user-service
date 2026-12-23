@@ -23,7 +23,7 @@ spec:
 
     spec:
       serviceAccountName: {{ include "user-service.fullname" . }}
-      automountServiceAccountToken: true
+      automountServiceAccountToken: false
 
       securityContext:
         runAsNonRoot: true
@@ -53,6 +53,12 @@ spec:
                 name: {{ include "user-service.fullname" . }}-config
 
           env:
+            - name: EVENTFLOW_ETCD_USERNAME
+              valueFrom:
+                secretKeyRef: { name: user-etcd, key: username }
+            - name: EVENTFLOW_ETCD_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: user-etcd, key: password }
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -72,6 +78,9 @@ spec:
                 - ALL
 
           volumeMounts:
+            - name: etcd-ca
+              mountPath: /run/etcd
+              readOnly: true
             - name: jwt-keys
               mountPath: /run/keys
               readOnly: true
@@ -86,6 +95,12 @@ spec:
             {{- toYaml .Values.readinessProbe | nindent 12 }}
 
       volumes:
+        - name: etcd-ca
+          secret:
+            secretName: user-etcd
+            items:
+              - key: ca.crt
+                path: ca.crt
         - name: jwt-keys
           secret:
             secretName: {{ .Values.existingSecrets.jwt.name }}

@@ -35,7 +35,7 @@ class AuthServiceTest {
   private JwtService jwtService;
 
   @Spy
-  private UserSettings userSettings = new UserSettings(true);
+  private UserSettings userSettings = new UserSettings(com.eventflow.user.config.TestSettings.provider());
 
   @InjectMocks
   private AuthService authService;

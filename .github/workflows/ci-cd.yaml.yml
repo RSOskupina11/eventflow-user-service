@@ -6,14 +6,17 @@ on:
       - dev
       - main
 
-  pull_request:
-    branches:
-      - main
-
   workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: Promote to production
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   test:
@@ -49,7 +52,6 @@ jobs:
       JWT_EXPIRATION_SECONDS: "900"
 
       API_DOCS_ENABLED: "true"
-      KUBERNETES_CONFIG_ENABLED: "false"
 
     steps:
       - name: Checkout repository
@@ -88,9 +90,12 @@ jobs:
           echo "JWT_PUBLIC_KEY_PATH=$KEY_DIR/public.pem" >> "$GITHUB_ENV"
 
       - name: Run Maven tests
+        env:
+          PACKAGES_USER: ${{ vars.PACKAGES_USER || github.actor }}
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || github.token }}
         run: |
           chmod +x mvnw
-          ./mvnw --batch-mode clean verify
+          ./mvnw -s .mvn/github.xml --batch-mode clean verify
 
       - name: Set up Helm
         uses: azure/setup-helm@v4
@@ -135,6 +140,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: read
 
     concurrency:
       group: user-service-release
@@ -162,6 +168,9 @@ jobs:
         run: az acr login --name "$ACR_NAME"
 
       - name: Build and push Docker image
+        env:
+          PACKAGES_USER: ${{ vars.PACKAGES_USER || github.actor }}
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || github.token }}
         shell: bash
         run: |
           IMAGE="${ACR_NAME}.azurecr.io/user-service:${GITHUB_SHA}"
@@ -176,6 +185,8 @@ jobs:
             echo "Image already exists. Reusing $IMAGE"
           else
             docker build \
+              --secret id=PACKAGES_USER,env=PACKAGES_USER \
+              --secret id=PACKAGES_TOKEN,env=PACKAGES_TOKEN \
               --platform linux/amd64 \
               --tag "$IMAGE" .
 
@@ -239,7 +250,7 @@ jobs:
     name: Promote to production
     needs: test
 
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_production && github.ref == 'refs/heads/main'
 
     runs-on: ubuntu-latest
     timeout-minutes: 20
